@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Money</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dcebe8;--ink:#11302f;--glass:255,255,255;--a:#0b7a6b;--b:#f2a93b;--c:#d94f6b;--spring:cubic-bezier(.34,1.45,.5,1)}
+:root.dark{--bg:#08191e;--ink:#e6f4f1;--glass:130,200,195;--a:#3fd0b6}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:16px/1.5 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;padding:16px 14px 110px;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;width:60vmax;height:60vmax;border-radius:50%;filter:blur(50px);z-index:-1;opacity:.55;animation:float 18s ease-in-out infinite alternate}
+body:before{background:var(--a);top:-25vmax;left:-15vmax}body:after{background:var(--b);bottom:-30vmax;right:-20vmax;animation-delay:-9s}
+@keyframes float{to{transform:translate(12vw,9vh) scale(1.15)}}
+main,header{max-width:760px;margin:auto}h1,h2,.big{font-family:"Bricolage Grotesque",sans-serif;line-height:1.15}h2{font-size:1.2rem;margin-bottom:12px}
+.glass{background:repeating-linear-gradient(90deg,rgba(var(--glass),.03) 0,rgba(var(--glass),.2) 11px,rgba(var(--glass),.38) 13px,rgba(var(--glass),.05) 14px),rgba(var(--glass),.14);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(var(--glass),.45);border-radius:26px;box-shadow:inset 0 1px rgba(255,255,255,.4),0 18px 40px -24px #0008;padding:18px;margin-bottom:16px}
+input,select,button{font:inherit;color:inherit;border:1px solid rgba(var(--glass),.6);background:rgba(var(--glass),.3);border-radius:14px;padding:10px 14px;min-width:0}
+option{color:#111}button{cursor:pointer;font-weight:600;transition:transform .35s var(--spring)}button:active{transform:scale(.93)}
+.primary{background:var(--a);color:var(--bg);border:0}form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+#auth{max-width:380px;margin:12vh auto}#auth form{grid-template-columns:1fr;margin:16px 0 10px}.link{background:none;border:0;padding:4px}
+nav{display:flex;position:relative;padding:6px;border-radius:99px}nav button{flex:1;background:none;border:0;z-index:1}
+#blob{position:absolute;top:6px;bottom:6px;left:6px;width:calc(33.333% - 4px);border-radius:99px;background:rgba(var(--glass),.65);transition:transform .6s var(--spring),scale .25s}
+.view{animation:pour .6s var(--spring)}@keyframes pour{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(8px)}}
+#car{position:relative;height:170px;perspective:900px;margin-bottom:8px;touch-action:pan-y}
+.slide{position:absolute;left:50%;top:0;width:min(270px,72vw);height:160px;margin-left:calc(min(270px,72vw)/-2);transition:.6s var(--spring);cursor:pointer}
+.big{font-size:2.1rem;font-weight:800;margin-top:14px}.odo{display:inline-flex;height:1.2em;overflow:hidden;line-height:1.2}
+.odo i{font-style:normal;display:flex;flex-direction:column;transition:transform .9s var(--spring)}
+.bars{display:flex;gap:8px;align-items:flex-end;height:110px}.bars div{flex:1;text-align:center;font-size:.75rem}
+.bars b{display:block;border-radius:9px;background:linear-gradient(var(--a),var(--b));transition:height .8s var(--spring)}
+.meter{height:10px;border-radius:9px;background:#8883;overflow:hidden;margin:6px 0}.meter b{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .7s var(--spring)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fold{display:grid;grid-template-rows:1fr;transition:.45s ease}.fold>div{overflow:hidden;min-height:0}.fold.gone{grid-template-rows:0fr;opacity:0}
+.swipe{position:relative;margin-bottom:8px;overflow:hidden;border-radius:16px}
+.swipe>button{position:absolute;right:0;top:0;bottom:0;width:86px;background:var(--c);color:#fff;opacity:0}.swipe.open>button,.swipe>button:focus{opacity:1;z-index:2}
+.face{position:relative;background:var(--bg);padding:10px 14px;border-radius:16px;touch-action:pan-y;transition:transform .35s var(--spring);cursor:grab;user-select:none}
+small{opacity:.75}
+.days{display:grid;grid-template-columns:64px repeat(5,1fr);gap:6px;align-items:center;text-align:center;font-size:.8rem}
+.tick{height:40px;padding:0;display:grid;place-items:center}.tick path{fill:none;stroke:var(--bg);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset .45s ease .1s}
+.tick.on{background:var(--a)}.tick.on path{stroke-dashoffset:0}
+.goal{transition:transform .25s var(--spring),box-shadow .25s}.goal.lift{transform:scale(1.04) rotate(-1deg);box-shadow:0 30px 50px -18px #000a}
+.grip{cursor:grab;touch-action:none;padding:4px 10px}input[type=range]{width:100%;padding:0;accent-color:var(--a)}
+.split{display:inline-flex;gap:6px;animation:part .35s var(--spring)}@keyframes part{from{gap:0;transform:scaleX(.6)}}
+#dock{position:fixed;left:50%;translate:-50%;bottom:0;margin-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;z-index:4;border-radius:99px}
+#dock button{font-size:1.5rem;padding:4px 9px;border-radius:50%}#dock button:hover,#dock button:focus-visible{transform:translateY(-12px) scale(1.35)}#dock .on{background:var(--b)}
+#fan{position:relative;width:48px;height:48px;z-index:5}#fan button{position:absolute;inset:0;border-radius:50%;padding:0;backdrop-filter:blur(12px);transition:transform .5s var(--spring),opacity .3s}
+#fan button:not(#me){opacity:0;pointer-events:none}#fan.open button:not(#me){opacity:1;pointer-events:auto;transform:translate(var(--x),var(--y))}#me{z-index:1;background:var(--a)!important;color:var(--bg)!important}
+#toasts{position:fixed;left:50%;translate:-50%;top:calc(12px + env(safe-area-inset-top));width:min(320px,90vw);z-index:9;pointer-events:none}
+.toast{position:absolute;width:100%;padding:12px 18px;border-radius:18px;background:var(--ink);color:var(--bg);transition:.4s var(--spring);animation:drop .4s var(--spring)}@keyframes drop{from{opacity:0;translate:0 -30px}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stroke:var(--a);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}.graph text{fill:var(--ink);font-size:11px}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}.settle{width:40px;padding:4px}
+</style></head><body>
+<div id="toasts" role="status"></div>
+<section id="auth" class="glass view">
+ <h1>My Money</h1><p id="mode">Log in to your money tracker.</p>
+ <form id="login"><input name="email" type="email" placeholder="Email" required><input name="pass" type="password" placeholder="Password (6+ characters)" minlength="6" required><button class="primary" id="go">Log in</button></form>
+ <button class="link" id="swap">Create an account</button>
+</section>
+<div id="app" hidden>
+<header><h1>My Money</h1><div id="fan">
+ <button id="theme" style="--x:-58px;--y:0px" aria-label="Dark mode">🌓</button><button id="save" style="--x:-44px;--y:48px" aria-label="Download backup">💾</button><button id="out" style="--x:0px;--y:62px" aria-label="Log out">🚪</button><button id="me" aria-label="Account menu"></button></div></header>
+<main>
+<nav class="glass" id="tabs"><span id="blob"></span><button>Home</button><button>Save &amp; spend</button><button>Debts</button></nav>
+<section class="view">
+ <div id="car"></div><div class="row" style="justify-content:center;margin-bottom:16px"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
+ <div class="glass"><h2>Money saved, last 30 days</h2><div id="graph"></div></div>
+ <div class="glass kpi" id="kpi"></div>
+ <div class="glass"><h2>Spending this month</h2><div id="cats"></div></div>
+ <div class="glass"><h2>Recent entries</h2><div id="recent"></div></div>
+</section>
+<section class="view" hidden>
+ <div class="glass"><h2>Add money or spending</h2><form id="money">
+  <select name="kind"><option value="expense">I spent</option><option value="income">I received / saved</option></select>
+  <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required>
+  <select name="category"><option>Food</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Education</option><option>Health</option><option>Charity</option><option>Other</option></select>
+  <input name="note" placeholder="Note (what was it?)"><button class="primary">Save entry</button></form></div>
+ <div class="glass"><h2>History</h2><small>Swipe left on an entry to delete it.</small><div id="hist"></div></div>
+</section>
+<section class="view" hidden>
+ <div class="glass"><h2>Add a debt</h2><form id="debt"><select name="type"><option value="owe">I have to give</option><option value="owed">Someone owes me</option></select><input name="person" placeholder="Person’s name" required><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required><input name="due" type="date" aria-label="Due date"><input name="note" placeholder="Note"><button class="primary">Add debt</button></form></div>
+ <div class="glass"><h2>I have to give</h2><div id="owe"></div></div>
+ <div class="glass"><h2>Owed to me</h2><div id="owed"></div></div>
+</section>
+</main></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Paste your Firebase config here. Leave as null to try demo mode (saved on this device only).
+const CONFIG={
+  apiKey: "AIzaSyCUqUuiHxYov8mbepPbE2rOotf2Ixq6EzA",
+  authDomain: "my2027-51828.firebaseapp.com",
+  projectId: "my2027-51828"
+};
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let auth=null, db=null;
+if(CONFIG&&window.firebase){firebase.initializeApp(CONFIG);auth=firebase.auth();db=firebase.firestore()}
+const TABLES=['transactions','debts'];
+let D={transactions:[],debts:[]}, signup=false, slide=0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const key=(d=new Date())=>d.toLocaleDateString('en-CA');
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const inr=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').prepend(t);
+ const stack=()=>$$('.toast').forEach((e,i)=>{e.style.transform=`translateY(${i*10}px) scale(${1-i*.06})`;e.style.zIndex=9-i;e.style.opacity=i>2?0:1});
+ stack();setTimeout(()=>{t.remove();stack()},3200)}
+
+// ---------- storage ----------
+const local={get(){try{return JSON.parse(localStorage.mymoney)}catch{return null}},set(){try{localStorage.mymoney=JSON.stringify(D)}catch{}}};
+const fail=e=>{toast('Could not save or load: '+e.message);throw e};
+const col=t=>db.collection('users').doc(auth.currentUser.uid).collection(t);
+const idOf=(t,r)=>r.id;
+const put=(t,r)=>db&&col(t).doc(idOf(t,r)).set(r).catch(fail);
+async function load(){
+ if(!db){D=local.get()||D;return}
+ for(const t of TABLES)D[t]=(await col(t).get().catch(fail)).docs.map(d=>d.data())}
+async function add(t,row){row={id:crypto.randomUUID(),created_at:new Date().toISOString(),...row};await put(t,row);D[t].push(row);local_()}
+async function edit(id,patch){const r=D.debts.find(x=>x.id==id);await put('debts',{...r,...patch});Object.assign(r,patch);local_()}
+async function del(t,match){const hit=r=>Object.entries(match).every(([k,v])=>r[k]==v);
+ if(db)for(const r of D[t].filter(hit))await col(t).doc(idOf(t,r)).delete().catch(fail);D[t]=D[t].filter(r=>!hit(r));local_()}
+function local_(){if(!db)local.set()}
+
+// ---------- login ----------
+$('#swap').onclick=()=>{signup=!signup;$('#go').textContent=signup?'Create account':'Log in';$('#swap').textContent=signup?'I already have an account':'Create an account';$('#mode').textContent=signup?'Create your account.':'Log in to your tracker.'};
+$('#login').onsubmit=async e=>{e.preventDefault();const email=e.target.email.value,password=e.target.pass.value;
+ if(!auth){toast('Demo mode: no real account yet');return enter(email)}
+ auth[signup?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](email,password).catch(e=>toast(e.message))};
+async function enter(email){user=email;$('#me').textContent=email[0].toUpperCase();$('#auth').hidden=true;$('#app').hidden=false;await load();render();tab(0)}
+auth?.onAuthStateChanged(u=>u&&enter(u.email));
+
+// ---------- tabs, menu, theme ----------
+function tab(i){const b=$('#blob');b.style.scale='1.15 .8';setTimeout(()=>b.style.scale='1',220);b.style.transform=`translateX(${i*100}%)`;
+ $$('main>.view').forEach((v,j)=>v.hidden=i!=j)}
+$$('#tabs button').forEach((b,i)=>b.onclick=()=>tab(i));
+$('#me').onclick=()=>$('#fan').classList.toggle('open');
+const setDark=d=>{document.documentElement.classList.toggle('dark',d);try{localStorage.dark=d?1:''}catch{}};
+try{setDark(!!localStorage.dark)}catch{}
+$('#theme').onclick=e=>{const go=()=>setDark(!document.documentElement.classList.contains('dark'));
+ if(!document.startViewTransition)return go();const {clientX:x,clientY:y}=e;
+ document.startViewTransition(go).ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(150% at ${x}px ${y}px)`]},{duration:800,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'}))};
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='mymoney-backup.json';a.click();toast('Backup downloaded')};
+function split(btn,label,yes){const s=document.createElement('span');s.className='split';s.innerHTML=`<button class="primary" style="background:var(--c);color:#fff">${label}</button><button>Cancel</button>`;
+ btn.hidden=true;btn.after(s);const back=()=>{s.remove();btn.hidden=false};s.children[0].onclick=()=>{back();yes()};s.children[1].onclick=back}
+$('#out').onclick=()=>{$('#fan').classList.remove('open');split($('#fan'),'Log out',async()=>{await auth?.signOut();location.reload()})};
+
+// ---------- odometer ----------
+function odo(el,n){const s=inr(n),shape=s.replace(/\d/g,'0');
+ if(el.dataset.s!=shape){el.dataset.s=shape;el.innerHTML=[...s].map(c=>/\d/.test(c)?`<i>${[...'0123456789'].map(d=>`<span>${d}</span>`).join('')}</i>`:`<span>${c}</span>`).join('')}
+ el.offsetHeight;[...el.children].forEach((c,i)=>{if(c.tagName=='I')c.style.transform=`translateY(${-s[i]*1.2}em)`})}
+
+// ---------- dashboard ----------
+const CARDS=['Money saved','I have to give','Owed to me'];
+$('#car').innerHTML=CARDS.map((t,i)=>`<div class="slide glass"><h2>${t}</h2><div class="big odo" id="n${i}"></div></div>`).join('');
+function turn(){$$('.slide').forEach((s,i)=>{let o=(i-slide+3)%3;if(o>1)o-=3;const a=Math.abs(o);s.style.transform=`translateX(${o*55}%) scale(${1-a*.18}) rotateY(${-o*25}deg)`;s.style.zIndex=3-a;s.style.opacity=1-a*.35})}
+const go=n=>{slide=(n+3)%3;turn()};$('#prev').onclick=()=>go(slide-1);$('#next').onclick=()=>go(slide+1);$$('.slide').forEach((s,i)=>s.onclick=()=>go(i));
+let sx;$('#car').onpointerdown=e=>sx=e.clientX;$('#car').onpointerup=e=>{if(Math.abs(e.clientX-sx)>40)go(slide+(e.clientX<sx?1:-1))};
+const signed=t=>t.kind=='income'?+t.amount:-t.amount;
+const day=t=>key(new Date(t.created_at));
+function graph(){const v=[],L=[];for(let n=29;n>=0;n--){const k=key(ago(n));v.push(D.transactions.filter(t=>day(t)<=k).reduce((a,t)=>a+signed(t),0));L.push(ago(n).toLocaleDateString('en',{day:'numeric',month:'short'}))}
+ const lo=Math.min(0,...v),hi=Math.max(1,...v),y=n=>150-(n-lo)/(hi-lo)*130;
+ $('#graph').innerHTML=`<svg class="graph" viewBox="0 0 320 170" role="img" aria-label="Savings line graph"><line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".2"/><polyline pathLength="1" points="${v.map((n,i)=>(i*320/29).toFixed(1)+','+y(n).toFixed(1)).join(' ')}"/><circle cx="320" cy="${y(v[29])}" r="5" fill="var(--b)"/><text x="0" y="12">High ${inr(hi==1?Math.max(...v):hi)}</text><text x="0" y="168">${L[0]}</text><text x="320" y="168" text-anchor="end">${L[29]}</text></svg>`}
+function home(){const T=D.transactions,month=key().slice(0,7),sum=a=>a.reduce((x,t)=>x+ +t.amount,0);
+ const m=T.filter(t=>day(t).startsWith(month)),inc=m.filter(t=>t.kind=='income'),exp=m.filter(t=>t.kind=='expense'),open=D.debts.filter(d=>!d.paid);
+ const bal=T.reduce((a,t)=>a+signed(t),0),owe=sum(open.filter(d=>d.type=='owe')),owed=sum(open.filter(d=>d.type=='owed'));
+ [bal,owe,owed].forEach((v,i)=>odo($('#n'+i),v));
+ const by={};exp.forEach(t=>by[t.category]=(by[t.category]||0)+ +t.amount);const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ $('#kpi').innerHTML=[['Saved in this month',inr(sum(inc))],['Spent this month',inr(sum(exp))],['Spent today',inr(sum(exp.filter(t=>day(t)==key())))],['Average per day',inr(sum(exp)/new Date().getDate())],['Top spending',cats[0]?esc(cats[0][0]):'None yet'],['After all debts',inr(bal-owe+owed)]].map(([a,b])=>`<p><small>${a}</small><br><b>${b}</b></p>`).join('');
+ $('#cats').innerHTML=cats.map(([c,v])=>`<div class="row"><span>${esc(c)}</span><span>${inr(v)}</span></div><div class="meter"><b style="width:${v/cats[0][1]*100}%"></b></div>`).join('')||'No spending yet.';
+ $('#recent').innerHTML=[...T].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5).map(t=>`<div class="row"><span>${esc(t.category)}</span><b>${t.kind=='income'?'+':'−'}${inr(+t.amount)}</b></div>`).join('')||'No entries yet.';graph()}
+// ---------- money: swipe + collapse ----------
+function history_(){const box=$('#hist');box.innerHTML='';
+ [...D.transactions].sort((a,b)=>b.created_at.localeCompare(a.created_at)).forEach(t=>{const f=document.createElement('div');f.className='fold';
+  f.innerHTML=`<div><div class="swipe"><button>Delete</button><div class="face"><div class="row"><b>${t.kind=='income'?'Saved':esc(t.category)}</b><b style="color:var(--${t.kind=='income'?'a':'c'})">${t.kind=='income'?'+':'−'}${inr(+t.amount)}</b></div><small>${esc(t.note)} ${new Date(t.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</small></div></div></div>`;
+  const w=f.querySelector('.swipe'),face=f.querySelector('.face');let x0=null;
+  face.onpointerdown=e=>{x0=e.clientX;face.setPointerCapture(e.pointerId)};
+  face.onpointermove=e=>{if(x0!=null){const d=Math.max(-86,Math.min(0,e.clientX-x0));face.style.transform=`translateX(${d}px)`;w.classList.toggle('open',d<-10)}};
+  face.onpointerup=face.onpointercancel=e=>{const o=e.clientX-x0<-40;x0=null;w.classList.toggle('open',o);face.style.transform=o?'translateX(-86px)':''};
+  w.querySelector('button').onclick=async()=>{await del('transactions',{id:t.id});f.classList.add('gone');setTimeout(()=>f.remove(),450);home();toast('Entry deleted')};
+  box.append(f)});
+ if(!D.transactions.length)box.textContent='No entries yet. Save one above.'}
+$('#money').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.amount=+f.amount;if(f.kind=='income')f.category='Saved';await add('transactions',f);e.target.reset();history_();home();toast('Entry saved')};
+
+// ---------- debts ----------
+function debts(){for(const type of ['owe','owed']){const box=$('#'+type);box.innerHTML='';
+ D.debts.filter(d=>d.type==type).sort((a,b)=>a.paid-b.paid).forEach(d=>{const f=document.createElement('div');f.className='fold';
+  const late=!d.paid&&d.due&&d.due<key();
+  f.innerHTML=`<div><div class="row" style="padding:8px 0"><button class="tick settle${d.paid?' on':''}" aria-label="Mark settled" aria-pressed="${d.paid}"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button><span style="flex:1"><b>${esc(d.person)}</b> · ${inr(+d.amount)}<br><small style="${late?'color:var(--c)':''}">${d.paid?'Settled':d.due?(late?'Overdue ':'Due ')+d.due:'No due date'} ${esc(d.note)}</small></span><button class="rm">Delete</button></div></div>`;
+  const t=f.querySelector('.settle'),rm=f.querySelector('.rm');
+  t.onclick=async()=>{t.disabled=true;t.classList.toggle('on');await edit(d.id,{paid:!d.paid});setTimeout(()=>{debts();home()},500)};
+  rm.onclick=()=>split(rm,'Confirm',async()=>{await del('debts',{id:d.id});f.classList.add('gone');setTimeout(()=>debts(),450);home();toast('Debt deleted')});
+  box.append(f)});
+ if(!box.children.length)box.textContent='Nothing here.'}}
+$('#debt').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await add('debts',{...f,amount:+f.amount,paid:false});e.target.reset();debts();home();toast('Debt added')};
+
+function render(){turn();home();history_();debts()}
+</script></body></html>
