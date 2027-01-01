@@ -41,8 +41,10 @@ small{opacity:.75}
 .split{display:inline-flex;gap:6px;animation:part .35s var(--spring)}@keyframes part{from{gap:0;transform:scaleX(.6)}}
 #dock{position:fixed;left:50%;translate:-50%;bottom:0;margin-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;z-index:4;border-radius:99px}
 #dock button{font-size:1.5rem;padding:4px 9px;border-radius:50%}#dock button:hover,#dock button:focus-visible{transform:translateY(-12px) scale(1.35)}#dock .on{background:var(--b)}
-#fan{position:relative;width:48px;height:48px;z-index:5}#fan button{position:absolute;inset:0;border-radius:50%;padding:0;backdrop-filter:blur(12px);transition:transform .5s var(--spring),opacity .3s}
-#fan button:not(#me){opacity:0;pointer-events:none}#fan.open button:not(#me){opacity:1;pointer-events:auto;transform:translate(var(--x),var(--y))}#me{z-index:1;background:var(--a)!important;color:var(--bg)!important}
+#fan{position:relative;z-index:5}#me{width:46px;height:46px;border-radius:50%;padding:0;background:var(--a);color:var(--bg);border:0}
+#menu{position:absolute;right:0;top:56px;width:220px;padding:6px;display:grid;gap:2px;border-radius:18px;background:var(--bg);border:1px solid rgba(var(--glass),.5);box-shadow:0 20px 40px -16px #000a;transform-origin:top right;opacity:0;visibility:hidden;transform:scale(.92) translateY(-6px);transition:.25s var(--spring)}
+#fan.open #menu{opacity:1;visibility:visible;transform:none}#menu>button{text-align:left;background:none;border:0}#menu>button:hover,#menu>button:focus-visible{background:rgba(var(--glass),.25)}
+#menu #out{color:var(--c)}#menu .split{padding:4px;justify-content:center}
 #toasts{position:fixed;left:50%;translate:-50%;top:calc(12px + env(safe-area-inset-top));width:min(320px,90vw);z-index:9;pointer-events:none}
 .toast{position:absolute;width:100%;padding:12px 18px;border-radius:18px;background:var(--ink);color:var(--bg);transition:.4s var(--spring);animation:drop .4s var(--spring)}@keyframes drop{from{opacity:0;translate:0 -30px}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -60,8 +62,8 @@ svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stro
  <button class="link" id="swap">Create an account</button>
 </section>
 <div id="app" hidden>
-<header><h1>My Money</h1><div id="fan">
- <button id="theme" style="--x:-58px;--y:0px" aria-label="Dark mode">🌓</button><button id="save" style="--x:-44px;--y:48px" aria-label="Download backup">💾</button><button id="out" style="--x:0px;--y:62px" aria-label="Log out">🚪</button><button id="me" aria-label="Account menu"></button></div></header>
+<header><h1>My Money</h1><div id="fan"><button id="me" aria-label="Account menu"></button>
+ <div id="menu"><button id="theme">Light / dark mode</button><button id="save">Download backup</button><button id="out">Log out</button></div></div></header>
 <main>
 <nav class="glass" id="tabs"><span id="blob"></span><button>Home</button><button>Save &amp; spend</button><button>Debts</button></nav>
 <section class="view">
@@ -150,7 +152,8 @@ $('#theme').onclick=e=>{const go=()=>setDark(!document.documentElement.classList
 $('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='mymoney-backup.json';a.click();toast('Backup downloaded')};
 function split(btn,label,yes){const s=document.createElement('span');s.className='split';s.innerHTML=`<button class="primary" style="background:var(--c);color:#fff">${label}</button><button>Cancel</button>`;
  btn.hidden=true;btn.after(s);const back=()=>{s.remove();btn.hidden=false};s.children[0].onclick=()=>{back();yes()};s.children[1].onclick=back}
-$('#out').onclick=()=>{$('#fan').classList.remove('open');split($('#fan'),'Log out',async()=>{await auth?.signOut();location.reload()})};
+$('#out').onclick=()=>split($('#out'),'Log out',async()=>{await auth?.signOut();location.reload()});
+document.addEventListener('click',e=>{if(e.target.isConnected&&!$('#fan').contains(e.target))$('#fan').classList.remove('open')});
 
 // ---------- odometer ----------
 function odo(el,n){const s=inr(n),shape=s.replace(/\d/g,'0');
