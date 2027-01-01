@@ -50,6 +50,8 @@ small{opacity:.75}
 svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stroke:var(--a);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}.graph text{fill:var(--ink);font-size:11px}
 .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}.settle{width:40px;padding:4px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.sum .main{grid-column:1/-1;text-align:center;padding:26px 18px}
+.sum .big{font-size:clamp(1.25rem,6vw,2rem);margin-top:6px;max-width:100%}.sum .main .big{font-size:clamp(2rem,11vw,3.4rem)}
 </style></head><body>
 <div id="toasts" role="status"></div>
 <section id="auth" class="glass view">
@@ -63,11 +65,15 @@ svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stro
 <main>
 <nav class="glass" id="tabs"><span id="blob"></span><button>Home</button><button>Save &amp; spend</button><button>Debts</button></nav>
 <section class="view">
- <div id="car"></div><div class="row" style="justify-content:center;margin-bottom:16px"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
+ <div class="sum">
+  <div class="glass main"><small>Balance left</small><div class="big odo" id="n0"></div></div>
+  <div class="glass"><small>↑ I have to give</small><div class="big odo" id="n1" style="color:var(--c)"></div></div>
+  <div class="glass"><small>↓ Owed to me</small><div class="big odo" id="n2" style="color:var(--a)"></div></div>
+ </div>
  <div class="glass"><h2>Money saved this month</h2><div id="graph"></div></div>
  <div class="glass kpi" id="kpi"></div>
  <div class="glass"><h2>Spending this month</h2><div id="cats"></div></div>
- <div class="glass"><h2>Recent entries</h2><div id="recent"></div></div>
+ <div class="glass"><h2>Balance list</h2><div id="recent"></div></div>
 </section>
 <section class="view" hidden>
  <div class="glass"><h2>Add money or spending</h2><form id="money">
@@ -78,7 +84,7 @@ svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stro
  <div class="glass"><h2>History</h2><small>Swipe left on an entry to delete it.</small><div id="hist"></div></div>
 </section>
 <section class="view" hidden>
- <div class="glass"><h2>Add a debt</h2><form id="debt"><select name="type"><option value="owe">I have to give</option><option value="owed">Someone owes me</option></select><input name="person" placeholder="Person’s name" required><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required><input name="due" type="date" aria-label="Due date"><input name="note" placeholder="Note"><button class="primary">Add debt</button></form></div>
+ <div class="glass"><h2>Add a debt</h2><form id="debt"><select name="type"><option value="owe">I have to give</option><option value="owed">Someone owes me</option></select><input name="person" placeholder="Person’s name" required><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required><label><small>Return date</small><input name="due" type="date" style="width:100%"></label><input name="note" placeholder="Note"><button class="primary">Add debt</button></form></div>
  <div class="glass"><h2>I have to give</h2><div id="owe"></div></div>
  <div class="glass"><h2>Owed to me</h2><div id="owed"></div></div>
 </section>
@@ -152,25 +158,26 @@ function odo(el,n){const s=inr(n),shape=s.replace(/\d/g,'0');
  el.offsetHeight;[...el.children].forEach((c,i)=>{if(c.tagName=='I')c.style.transform=`translateY(${-s[i]*1.2}em)`})}
 
 // ---------- dashboard ----------
-const CARDS=['Money saved','I have to give','Owed to me'];
-$('#car').innerHTML=CARDS.map((t,i)=>`<div class="slide glass"><h2>${t}</h2><div class="big odo" id="n${i}"></div></div>`).join('');
-function turn(){$$('.slide').forEach((s,i)=>{let o=(i-slide+3)%3;if(o>1)o-=3;const a=Math.abs(o);s.style.transform=`translateX(${o*55}%) scale(${1-a*.18}) rotateY(${-o*25}deg)`;s.style.zIndex=3-a;s.style.opacity=1-a*.35})}
-const go=n=>{slide=(n+3)%3;turn()};$('#prev').onclick=()=>go(slide-1);$('#next').onclick=()=>go(slide+1);$$('.slide').forEach((s,i)=>s.onclick=()=>go(i));
-let sx;$('#car').onpointerdown=e=>sx=e.clientX;$('#car').onpointerup=e=>{if(Math.abs(e.clientX-sx)>40)go(slide+(e.clientX<sx?1:-1))};
 const signed=t=>t.kind=='income'?+t.amount:-t.amount;
 const day=t=>key(new Date(t.created_at));
+// every change to the balance, oldest first
+function ledger(){const L=D.transactions.map(t=>({at:t.created_at,text:t.kind=='income'?'Saved':'Spent: '+t.category,v:signed(t)}));
+ D.debts.forEach(d=>{const lent=d.type=='owed',v=lent?-d.amount:+d.amount;
+  L.push({at:d.created_at,text:(lent?'Lent to ':'Borrowed from ')+d.person,v});
+  if(d.paid)L.push({at:d.paid_at||d.created_at,text:(lent?'Got back from ':'Paid back to ')+d.person,v:-v})});
+ let run=0;return L.sort((a,b)=>a.at.localeCompare(b.at)).map(e=>({...e,bal:run+=e.v}))}
 function graph(){const now=new Date(),y0=now.getFullYear(),m=now.getMonth(),days=new Date(y0,m+1,0).getDate(),v=[0];
  for(let d=1;d<=now.getDate();d++){const k=key(new Date(y0,m,d));v.push(v[d-1]+D.transactions.filter(t=>day(t)==k).reduce((a,t)=>a+signed(t),0))}
  const lo=Math.min(0,...v),hi=Math.max(1,...v),y=n=>150-(n-lo)/(hi-lo)*130,x=d=>d/days*320,mon=now.toLocaleDateString('en',{month:'short'}),end=v.length-1;
  $('#graph').innerHTML=`<svg class="graph" viewBox="0 0 320 170" role="img" aria-label="Money saved this month"><line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".2"/><polyline pathLength="1" points="${v.map((n,d)=>x(d).toFixed(1)+','+y(n).toFixed(1)).join(' ')}"/><circle cx="${x(end)}" cy="${y(v[end])}" r="5" fill="var(--b)"/><text x="0" y="12">Saved so far: ${inr(v[end])}</text><text x="0" y="168">1 ${mon}</text><text x="320" y="168" text-anchor="end">${days} ${mon}</text></svg>`}
 function home(){const T=D.transactions,month=key().slice(0,7),sum=a=>a.reduce((x,t)=>x+ +t.amount,0);
  const m=T.filter(t=>day(t).startsWith(month)),inc=m.filter(t=>t.kind=='income'),exp=m.filter(t=>t.kind=='expense'),open=D.debts.filter(d=>!d.paid);
- const bal=T.reduce((a,t)=>a+signed(t),0),owe=sum(open.filter(d=>d.type=='owe')),owed=sum(open.filter(d=>d.type=='owed'));
+ const L=ledger(),bal=L.length?L[L.length-1].bal:0,net=T.reduce((a,t)=>a+signed(t),0),owe=sum(open.filter(d=>d.type=='owe')),owed=sum(open.filter(d=>d.type=='owed'));
  [bal,owe,owed].forEach((v,i)=>odo($('#n'+i),v));
  const by={};exp.forEach(t=>by[t.category]=(by[t.category]||0)+ +t.amount);const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
- $('#kpi').innerHTML=[['Added this month',inr(sum(inc))],['Spent this month',inr(sum(exp))],['Spent today',inr(sum(exp.filter(t=>day(t)==key())))],['Average per day',inr(sum(exp)/new Date().getDate())],['Top spending',cats[0]?esc(cats[0][0]):'None yet'],['After all debts',inr(bal-owe+owed)]].map(([a,b])=>`<p><small>${a}</small><br><b>${b}</b></p>`).join('');
+ $('#kpi').innerHTML=[['Added this month',inr(sum(inc))],['Spent this month',inr(sum(exp))],['Spent today',inr(sum(exp.filter(t=>day(t)==key())))],['Average per day',inr(sum(exp)/new Date().getDate())],['Top spending',cats[0]?esc(cats[0][0]):'None yet'],['After all debts',inr(net)]].map(([a,b])=>`<p><small>${a}</small><br><b>${b}</b></p>`).join('');
  $('#cats').innerHTML=cats.map(([c,v])=>`<div class="row"><span>${esc(c)}</span><span>${inr(v)}</span></div><div class="meter"><b style="width:${v/cats[0][1]*100}%"></b></div>`).join('')||'No spending yet.';
- $('#recent').innerHTML=[...T].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5).map(t=>`<div class="row"><span>${esc(t.category)}</span><b>${t.kind=='income'?'+':'−'}${inr(+t.amount)}</b></div>`).join('')||'No entries yet.';graph()}
+ $('#recent').innerHTML=L.slice(-10).reverse().map(e=>`<div class="row" style="padding:6px 0"><span>${esc(e.text)}<br><small>${new Date(e.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></span><span style="text-align:right"><b style="color:var(--${e.v>0?'a':'c'})">${e.v>0?'+':'−'}${inr(Math.abs(e.v))}</b><br><small>Balance ${inr(e.bal)}</small></span></div>`).join('')||'No entries yet.';graph()}
 // ---------- money: swipe + collapse ----------
 function history_(){const box=$('#hist');box.innerHTML='';
  [...D.transactions].sort((a,b)=>b.created_at.localeCompare(a.created_at)).forEach(t=>{const f=document.createElement('div');f.className='fold';
@@ -188,13 +195,13 @@ $('#money').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new
 function debts(){for(const type of ['owe','owed']){const box=$('#'+type);box.innerHTML='';
  D.debts.filter(d=>d.type==type).sort((a,b)=>a.paid-b.paid).forEach(d=>{const f=document.createElement('div');f.className='fold';
   const late=!d.paid&&d.due&&d.due<key();
-  f.innerHTML=`<div><div class="row" style="padding:8px 0"><button class="tick settle${d.paid?' on':''}" aria-label="Mark settled" aria-pressed="${d.paid}"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button><span style="flex:1"><b>${esc(d.person)}</b> · ${inr(+d.amount)}<br><small style="${late?'color:var(--c)':''}">${d.paid?'Settled':d.due?(late?'Overdue ':'Due ')+d.due:'No due date'} ${esc(d.note)}</small></span><button class="rm">Delete</button></div></div>`;
+  f.innerHTML=`<div><div class="row" style="padding:8px 0"><button class="tick settle${d.paid?' on':''}" aria-label="Mark settled" aria-pressed="${d.paid}"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button><span style="flex:1"><b>${esc(d.person)}</b> · ${inr(+d.amount)}<br><small style="${late?'color:var(--c)':''}">${(d.paid?'Settled · ':late?'Overdue · ':'')+(d.due?'Return date: '+new Date(d.due+'T00:00').toLocaleDateString('en-IN',{dateStyle:'medium'}):'No return date')} ${esc(d.note)}</small></span><button class="rm">Delete</button></div></div>`;
   const t=f.querySelector('.settle'),rm=f.querySelector('.rm');
-  t.onclick=async()=>{t.disabled=true;t.classList.toggle('on');await edit(d.id,{paid:!d.paid});setTimeout(()=>{debts();home()},500)};
+  t.onclick=async()=>{t.disabled=true;t.classList.toggle('on');await edit(d.id,{paid:!d.paid,paid_at:new Date().toISOString()});setTimeout(()=>{debts();home()},500)};
   rm.onclick=()=>split(rm,'Confirm',async()=>{await del('debts',{id:d.id});f.classList.add('gone');setTimeout(()=>debts(),450);home();toast('Debt deleted')});
   box.append(f)});
  if(!box.children.length)box.textContent='Nothing here.'}}
 $('#debt').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await add('debts',{...f,amount:+f.amount,paid:false});e.target.reset();debts();home();toast('Debt added')};
 
-function render(){turn();home();history_();debts()}
+function render(){home();history_();debts()}
 </script></body></html>
