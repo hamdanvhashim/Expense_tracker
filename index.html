@@ -64,7 +64,7 @@ svg.graph{width:100%;height:auto;overflow:visible}.graph polyline{fill:none;stro
 <nav class="glass" id="tabs"><span id="blob"></span><button>Home</button><button>Save &amp; spend</button><button>Debts</button></nav>
 <section class="view">
  <div id="car"></div><div class="row" style="justify-content:center;margin-bottom:16px"><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
- <div class="glass"><h2>Money saved, last 30 days</h2><div id="graph"></div></div>
+ <div class="glass"><h2>Money saved this month</h2><div id="graph"></div></div>
  <div class="glass kpi" id="kpi"></div>
  <div class="glass"><h2>Spending this month</h2><div id="cats"></div></div>
  <div class="glass"><h2>Recent entries</h2><div id="recent"></div></div>
@@ -159,15 +159,16 @@ const go=n=>{slide=(n+3)%3;turn()};$('#prev').onclick=()=>go(slide-1);$('#next')
 let sx;$('#car').onpointerdown=e=>sx=e.clientX;$('#car').onpointerup=e=>{if(Math.abs(e.clientX-sx)>40)go(slide+(e.clientX<sx?1:-1))};
 const signed=t=>t.kind=='income'?+t.amount:-t.amount;
 const day=t=>key(new Date(t.created_at));
-function graph(){const v=[],L=[];for(let n=29;n>=0;n--){const k=key(ago(n));v.push(D.transactions.filter(t=>day(t)<=k).reduce((a,t)=>a+signed(t),0));L.push(ago(n).toLocaleDateString('en',{day:'numeric',month:'short'}))}
- const lo=Math.min(0,...v),hi=Math.max(1,...v),y=n=>150-(n-lo)/(hi-lo)*130;
- $('#graph').innerHTML=`<svg class="graph" viewBox="0 0 320 170" role="img" aria-label="Savings line graph"><line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".2"/><polyline pathLength="1" points="${v.map((n,i)=>(i*320/29).toFixed(1)+','+y(n).toFixed(1)).join(' ')}"/><circle cx="320" cy="${y(v[29])}" r="5" fill="var(--b)"/><text x="0" y="12">High ${inr(hi==1?Math.max(...v):hi)}</text><text x="0" y="168">${L[0]}</text><text x="320" y="168" text-anchor="end">${L[29]}</text></svg>`}
+function graph(){const now=new Date(),y0=now.getFullYear(),m=now.getMonth(),days=new Date(y0,m+1,0).getDate(),v=[0];
+ for(let d=1;d<=now.getDate();d++){const k=key(new Date(y0,m,d));v.push(v[d-1]+D.transactions.filter(t=>day(t)==k).reduce((a,t)=>a+signed(t),0))}
+ const lo=Math.min(0,...v),hi=Math.max(1,...v),y=n=>150-(n-lo)/(hi-lo)*130,x=d=>d/days*320,mon=now.toLocaleDateString('en',{month:'short'}),end=v.length-1;
+ $('#graph').innerHTML=`<svg class="graph" viewBox="0 0 320 170" role="img" aria-label="Money saved this month"><line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".2"/><polyline pathLength="1" points="${v.map((n,d)=>x(d).toFixed(1)+','+y(n).toFixed(1)).join(' ')}"/><circle cx="${x(end)}" cy="${y(v[end])}" r="5" fill="var(--b)"/><text x="0" y="12">Saved so far: ${inr(v[end])}</text><text x="0" y="168">1 ${mon}</text><text x="320" y="168" text-anchor="end">${days} ${mon}</text></svg>`}
 function home(){const T=D.transactions,month=key().slice(0,7),sum=a=>a.reduce((x,t)=>x+ +t.amount,0);
  const m=T.filter(t=>day(t).startsWith(month)),inc=m.filter(t=>t.kind=='income'),exp=m.filter(t=>t.kind=='expense'),open=D.debts.filter(d=>!d.paid);
  const bal=T.reduce((a,t)=>a+signed(t),0),owe=sum(open.filter(d=>d.type=='owe')),owed=sum(open.filter(d=>d.type=='owed'));
  [bal,owe,owed].forEach((v,i)=>odo($('#n'+i),v));
  const by={};exp.forEach(t=>by[t.category]=(by[t.category]||0)+ +t.amount);const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
- $('#kpi').innerHTML=[['Saved in this month',inr(sum(inc))],['Spent this month',inr(sum(exp))],['Spent today',inr(sum(exp.filter(t=>day(t)==key())))],['Average per day',inr(sum(exp)/new Date().getDate())],['Top spending',cats[0]?esc(cats[0][0]):'None yet'],['After all debts',inr(bal-owe+owed)]].map(([a,b])=>`<p><small>${a}</small><br><b>${b}</b></p>`).join('');
+ $('#kpi').innerHTML=[['Added this month',inr(sum(inc))],['Spent this month',inr(sum(exp))],['Spent today',inr(sum(exp.filter(t=>day(t)==key())))],['Average per day',inr(sum(exp)/new Date().getDate())],['Top spending',cats[0]?esc(cats[0][0]):'None yet'],['After all debts',inr(bal-owe+owed)]].map(([a,b])=>`<p><small>${a}</small><br><b>${b}</b></p>`).join('');
  $('#cats').innerHTML=cats.map(([c,v])=>`<div class="row"><span>${esc(c)}</span><span>${inr(v)}</span></div><div class="meter"><b style="width:${v/cats[0][1]*100}%"></b></div>`).join('')||'No spending yet.';
  $('#recent').innerHTML=[...T].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5).map(t=>`<div class="row"><span>${esc(t.category)}</span><b>${t.kind=='income'?'+':'−'}${inr(+t.amount)}</b></div>`).join('')||'No entries yet.';graph()}
 // ---------- money: swipe + collapse ----------
